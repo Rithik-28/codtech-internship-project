@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Content Visualization & ML Analytics Dashboard</title>
+    <meta name="description" content="An interactive data science dashboard exploring Netflix content trends, genre breakdowns, release timelines, rating classifications, and TF-IDF content similarity recommendations.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="navbar">
+            <div class="brand-container">
+                <div class="netflix-logo-badge">
+                    <span class="logo-n">N</span>
+                </div>
+                <div class="brand-titles">
+                    <h1>Netflix Content Visualization</h1>
+                    <p class="brand-subtitle">Data Science Dashboard & Content Similarity Engine</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="live-status-pill">
+                    <span class="status-dot"></span>
+                    <span id="header-total-count">Loading dataset...</span>
+                </div>
+                <button class="btn btn-primary" id="btn-run-recommender-scroll">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Recommendation AI
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="dashboard-main">
+            <!-- KPI Summary Cards Row -->
+            <section class="kpi-grid">
+                <div class="kpi-card glass-panel" id="kpi-total">
+                    <div class="kpi-icon icon-red"><i class="fa-solid fa-film"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Total Titles</span>
+                        <h2 class="kpi-value" id="kpi-total-val">0</h2>
+                        <span class="kpi-subtext">Cleaned dataset records</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel" id="kpi-split">
+                    <div class="kpi-icon icon-gold"><i class="fa-solid fa-clapperboard"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Movies vs TV Shows</span>
+                        <h2 class="kpi-value" id="kpi-split-val">0% / 0%</h2>
+                        <span class="kpi-subtext" id="kpi-split-sub">Movie Dominant</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel" id="kpi-country">
+                    <div class="kpi-icon icon-blue"><i class="fa-solid fa-globe"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Top Content Origin</span>
+                        <h2 class="kpi-value" id="kpi-country-val">-</h2>
+                        <span class="kpi-subtext" id="kpi-country-sub">Primary production hub</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel" id="kpi-duration">
+                    <div class="kpi-icon icon-purple"><i class="fa-solid fa-stopwatch"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Avg Movie Runtime</span>
+                        <h2 class="kpi-value" id="kpi-duration-val">0 min</h2>
+                        <span class="kpi-subtext">Feature film length</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card glass-panel" id="kpi-rating">
+                    <div class="kpi-icon icon-green"><i class="fa-solid fa-certificate"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Top Content Rating</span>
+                        <h2 class="kpi-value" id="kpi-rating-val">-</h2>
+                        <span class="kpi-subtext" id="kpi-rating-sub">Audience classification</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Control & Interactive Filter Bar -->
+            <section class="filter-panel glass-panel">
+                <div class="filter-header">
+                    <h3><i class="fa-solid fa-sliders"></i> Interactive Dataset Filters</h3>
+                    <button class="btn btn-outline" id="btn-reset-filters">
+                        <i class="fa-solid fa-rotate-left"></i> Reset Filters
+                    </button>
+                </div>
+                
+                <div class="filter-grid">
+                    <div class="filter-group search-group">
+                        <label for="search-input"><i class="fa-solid fa-magnifying-glass"></i> Search Content</label>
+                        <div class="search-wrapper">
+                            <input type="text" id="search-input" placeholder="Title, director, cast, keyword..." autocomplete="off">
+                            <button id="btn-clear-search" class="clear-btn hidden"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-type"><i class="fa-solid fa-shapes"></i> Type</label>
+                        <select id="filter-type">
+                            <option value="ALL">All Types</option>
+                            <option value="Movie">Movies Only</option>
+                            <option value="TV Show">TV Shows Only</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-genre"><i class="fa-solid fa-masks-theater"></i> Genre / Category</label>
+                        <select id="filter-genre">
+                            <option value="ALL">All Genres</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-rating"><i class="fa-solid fa-child"></i> Age Rating</label>
+                        <select id="filter-rating">
+                            <option value="ALL">All Ratings</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-country"><i class="fa-solid fa-earth-americas"></i> Country</label>
+                        <select id="filter-country">
+                            <option value="ALL">All Countries</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group range-group">
+                        <div class="range-labels">
+                            <label for="filter-year-min"><i class="fa-solid fa-calendar-days"></i> Release Era</label>
+                            <span id="year-range-display">1980 - 2025</span>
+                        </div>
+                        <div class="range-inputs">
+                            <input type="range" id="filter-year-min" min="1980" max="2025" value="1980">
+                            <input type="range" id="filter-year-max" min="1980" max="2025" value="2025">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chart Visualizations Grid -->
+            <section class="charts-grid">
+                <!-- Donut Chart: Type Split -->
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-header">
+                        <h4><i class="fa-solid fa-chart-pie"></i> Movies vs TV Shows Ratio</h4>
+                        <span class="badge">Type Split</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-type-split"></canvas>
+                    </div>
+                </div>
+
+                <!-- Line Chart: Release Timeline -->
+                <div class="chart-card glass-panel wide-card">
+                    <div class="chart-card-header">
+                        <h4><i class="fa-solid fa-chart-line"></i> Release Timeline Trends</h4>
+                        <span class="badge">Volume over Time</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-release-timeline"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bar Chart: Top Genres -->
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-header">
+                        <h4><i class="fa-solid fa-chart-simple"></i> Top Genres Breakdown</h4>
+                        <span class="badge">Category Frequency</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-top-genres"></canvas>
+                    </div>
+                </div>
+
+                <!-- Bar Chart: Rating Distribution -->
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-header">
+                        <h4><i class="fa-solid fa-chart-column"></i> Rating Classification</h4>
+                        <span class="badge">Age Demographics</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-ratings"></canvas>
+                    </div>
+                </div>
+
+                <!-- Horizontal Bar Chart: Top Countries -->
+                <div class="chart-card glass-panel">
+                    <div class="chart-card-header">
+                        <h4><i class="fa-solid fa-globe"></i> Geographic Distribution</h4>
+                        <span class="badge">Production Country</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-countries"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ML Recommendation Engine & Content Similarity Hub -->
+            <section class="recommender-panel glass-panel" id="ai-recommender-section">
+                <div class="recommender-header">
+                    <div class="recommender-title">
+                        <div class="ai-sparkle-icon"><i class="fa-solid fa-robot"></i></div>
+                        <div>
+                            <h3>TF-IDF Content Similarity & Recommendation Engine</h3>
+                            <p>Select any Netflix title to compute cosine similarity across genres, cast, director, and plot summaries.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="recommender-selector">
+                        <label for="rec-target-select"><i class="fa-solid fa-crosshairs"></i> Select Target Title:</label>
+                        <select id="rec-target-select" class="custom-select">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="recommendations-container" id="recommendations-output">
+                    <!-- Recommended content cards populated dynamically -->
+                </div>
+            </section>
+
+            <!-- Content Explorer Catalog Grid/Table -->
+            <section class="catalog-section glass-panel">
+                <div class="catalog-header">
+                    <div class="catalog-title-wrap">
+                        <h3><i class="fa-solid fa-border-all"></i> Content Catalog Explorer</h3>
+                        <span class="results-badge" id="catalog-count">Showing 0 titles</span>
+                    </div>
+
+                    <div class="catalog-controls">
+                        <div class="sort-control">
+                            <label for="sort-select"><i class="fa-solid fa-arrow-down-short-wide"></i> Sort By:</label>
+                            <select id="sort-select">
+                                <option value="rating_desc">IMDB Score (High to Low)</option>
+                                <option value="year_desc">Release Year (Newest)</option>
+                                <option value="year_asc">Release Year (Oldest)</option>
+                                <option value="title_asc">Title (A-Z)</option>
+                            </select>
+                        </div>
+
+                        <div class="view-toggle">
+                            <button class="toggle-btn active" id="view-grid-btn" title="Grid Poster View"><i class="fa-solid fa-grid-2"></i> Grid</button>
+                            <button class="toggle-btn" id="view-table-btn" title="Table View"><i class="fa-solid fa-table-list"></i> Table</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catalog Grid View -->
+                <div class="catalog-grid" id="catalog-grid-container">
+                    <!-- Cards populated dynamically -->
+                </div>
+
+                <!-- Catalog Table View (Hidden by default) -->
+                <div class="catalog-table-wrapper hidden" id="catalog-table-container">
+                    <table class="catalog-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Release Year</th>
+                                <th>Rating</th>
+                                <th>Duration</th>
+                                <th>IMDB</th>
+                                <th>Country</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="catalog-table-body">
+                            <!-- Table rows populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Bar -->
+                <div class="pagination-bar">
+                    <div class="pagination-info" id="pagination-info">
+                        Page 1 of 1
+                    </div>
+                    <div class="pagination-buttons">
+                        <button class="btn btn-outline" id="btn-prev-page" disabled><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                        <div class="page-numbers" id="page-numbers-container"></div>
+                        <button class="btn btn-outline" id="btn-next-page">Next <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2026 Netflix Content Visualization & Data Science Project. Built with HTML5, CSS3 Glassmorphism, Chart.js & Python Standard ML Engine.</p>
+                <div class="footer-links">
+                    <span><i class="fa-brands fa-python"></i> Python EDA Engine: <code>python/eda_netflix.py</code></span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Content Details Modal Drawer -->
+    <div class="modal-overlay hidden" id="content-modal">
+        <div class="modal-card glass-panel">
+            <button class="modal-close-btn" id="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-body" id="modal-content-body">
+                <!-- Modal details dynamically loaded -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Application JS Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
